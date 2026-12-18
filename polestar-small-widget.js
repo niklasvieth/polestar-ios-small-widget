@@ -76,11 +76,10 @@ Script.complete();
 // Create polestar widget
 async function createPolestarWidget(batteryData, odometerData, vehicle) {
   const batteryPercent = parseInt(batteryData.batteryChargeLevelPercentage);
-  const isCharging = batteryData.chargingStatus === "CHARGING_STATUS_CHARGING";
+  const isCharging = batteryData.chargingStatusV2 === "CHARGING_STATUS_V2_CHARGING";
   const remainingChargingTime = batteryData.estimatedChargingTimeToFullMinutes;
   const rangeKm = batteryData.estimatedDistanceToEmptyKm;
   const rangeMiles = batteryData.estimatedDistanceToEmptyKm * 0.621371;
-  const isChargingDone = batteryData.chargingStatus === "CHARGING_STATUS_DONE";
   // preserve for future use (lost functionality in carTelematicsV2)
   // const chargingWatts = batteryData.chargingPowerWatts ?? 0;
   // const chargingKw = Math.round(chargingWatts/100.0)/10.0; // convert to kW and round to 1 decimal
@@ -129,8 +128,7 @@ async function createPolestarWidget(batteryData, odometerData, vehicle) {
   const { batteryIcon, batteryIconColor } = getBatteryIcon(
     batteryPercent,
     isConnected,
-    isCharging,
-    isChargingDone
+    isCharging
   );
   const batterySymbolElement = batteryPercentStack.addImage(batteryIcon.image);
   batterySymbolElement.imageSize = new Size(15, 15);
@@ -340,7 +338,7 @@ async function getTelematics(accessToken) {
   }
   const searchParams = {
     query:
-      "query CarTelematicsV2($vins:[String!]!) { carTelematicsV2(vins:$vins) { battery { vin batteryChargeLevelPercentage chargingStatus estimatedChargingTimeToFullMinutes estimatedDistanceToEmptyKm timestamp { seconds nanos } } odometer { vin odometerMeters timestamp { seconds nanos } } } }",
+      "query CarTelematicsV2($vins:[String!]!) { carTelematicsV2(vins:$vins) { battery { vin batteryChargeLevelPercentage chargingStatusV2 estimatedChargingTimeToFullMinutes estimatedDistanceToEmptyKm timestamp { seconds nanos } } odometer { vin odometerMeters timestamp { seconds nanos } } } }",
     variables: {
       vins: [VIN],
     },
@@ -443,18 +441,11 @@ function getBatteryPercentColor(percent) {
   }
 }
 
-function getBatteryIcon(
-  batteryPercent,
-  isConnected,
-  isCharging,
-  isChargingDone
-) {
+function getBatteryIcon(batteryPercent, isConnected, isCharging) {
   let icon;
   let iconColor;
-  if (isCharging || isChargingDone) {
-    icon = isCharging
-      ? SFSymbol.named("bolt.fill")
-      : SFSymbol.named("bolt.badge.checkmark.fill");
+  if (isCharging) {
+    icon = SFSymbol.named("bolt.fill");
     iconColor = Color.green();
   } else if (isConnected) {
     icon = SFSymbol.named("bolt.badge.xmark");
